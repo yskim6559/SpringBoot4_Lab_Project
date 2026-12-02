@@ -1,9 +1,8 @@
 package com.inspirecamp7.myspringboot4lab.controller;
 
-import com.inspirecamp7.myspringboot4lab.entity.Book;
-import com.inspirecamp7.myspringboot4lab.exception.BusinessException;
-import com.inspirecamp7.myspringboot4lab.exception.ErrorCode;
-import com.inspirecamp7.myspringboot4lab.repository.BookRepository;
+import com.inspirecamp7.myspringboot4lab.controller.dto.BookDTO;
+import com.inspirecamp7.myspringboot4lab.service.BookService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,55 +14,48 @@ import java.util.List;
 @RequestMapping("/api/books")
 @RequiredArgsConstructor
 public class BookController {
-    private final BookRepository bookRepository;
+    private final BookService bookService;
 
     @PostMapping
-    public Book createBook(@RequestBody Book book) {
-        return bookRepository.save(book);
+    public ResponseEntity<BookDTO.BookResponse> createBook(@Valid @RequestBody BookDTO.BookCreateRequest request) {
+        BookDTO.BookResponse createdBook = bookService.createBook(request);
+        return new ResponseEntity<>(createdBook, HttpStatus.CREATED);
     }
 
     @GetMapping
-    public List<Book> getAllBooks() {
-        return bookRepository.findAll();
+    public ResponseEntity<List<BookDTO.BookResponse>> getAllBooks() {
+        List<BookDTO.BookResponse> books = bookService.getAllBooks();
+        return ResponseEntity.ok(books);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Book> getBookById(@PathVariable Long id) {
-        return bookRepository.findById(id)
-                .map(book -> ResponseEntity.ok(book))
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<BookDTO.BookResponse> getBookById(@PathVariable Long id) {
+        BookDTO.BookResponse book = bookService.getBookById(id);
+        return ResponseEntity.ok(book);
     }
 
     @GetMapping("/isbn/{isbn}/")
-    public Book getBookByIsbn(@PathVariable String isbn) {
-        return bookRepository.findByIsbn(isbn)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Book", "ISBN", isbn));
+    public ResponseEntity<BookDTO.BookResponse> getBookByIsbn(@PathVariable String isbn) {
+        BookDTO.BookResponse book = bookService.getBookByIsbn(isbn);
+        return ResponseEntity.ok(book);
     }
 
     @GetMapping("/author/{author}/")
-    public List<Book> getBooksByAuthor(@PathVariable String author) {
-        return bookRepository.findByAuthor(author);
+    public ResponseEntity<List<BookDTO.BookResponse>> getBooksByAuthor(@PathVariable String author) {
+        List<BookDTO.BookResponse> book = bookService.getBooksByAuthor(author);
+        return ResponseEntity.ok(book);
     }
 
     @PutMapping("/{id}")
-    public Book updateBook(@PathVariable Long id, @RequestBody Book bookDetail) {
-        Book existBook = bookRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("Book Not Found.", HttpStatus.NOT_FOUND));
-
-        existBook.setTitle(bookDetail.getTitle());
-        existBook.setAuthor(bookDetail.getAuthor());
-        existBook.setIsbn(bookDetail.getIsbn());
-        existBook.setPrice(bookDetail.getPrice());
-        existBook.setPublishDate(bookDetail.getPublishDate());
-
-        return bookRepository.save(existBook);
+    public ResponseEntity<BookDTO.BookResponse> updateBook(
+            @PathVariable Long id, @Valid @RequestBody BookDTO.BookUpdateRequest request) {
+        BookDTO.BookResponse updatedBook = bookService.updateBook(id, request);
+        return ResponseEntity.ok(updatedBook);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteBook(@PathVariable Long id) {
-        Book book = bookRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Book", "id", id));
-        bookRepository.delete(book);
+        bookService.deleteBook(id);
         return ResponseEntity.noContent().build();
     }
 }
